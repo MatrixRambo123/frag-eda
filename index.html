@@ -311,7 +311,7 @@
         /* Zusammenfassungs-Box */
         #summary-box {
             display: none;
-            text-align: left;
+            text-align: center;
             padding: 20px;
             background: #0b0c10;
             border: 1px solid #00d4ff;
@@ -322,15 +322,14 @@
 
         #summary-box h3 {
             color: #00d4ff;
-            text-align: center;
             margin-bottom: 10px;
         }
 
-        #summary-box p.call-to-action {
-            color: #c5c6c7;
-            text-align: center;
-            font-size: 0.9rem;
-            margin-bottom: 20px;
+        .call-to-action {
+            color: #ffffff;
+            font-size: 1rem;
+            margin-bottom: 15px;
+            line-height: 1.5;
         }
 
         .summary-details {
@@ -340,57 +339,38 @@
             font-size: 0.9rem;
             line-height: 1.6;
             margin-bottom: 20px;
+            text-align: left;
             border-left: 3px solid #ff0055;
+            white-space: pre-wrap;
         }
 
-        .send-buttons {
-            display: flex;
-            gap: 10px;
-            flex-direction: column;
-        }
-
-        .send-btn {
-            padding: 12px;
+        .action-btn {
+            width: 100%;
+            padding: 14px;
             border-radius: 25px;
             border: none;
             font-weight: bold;
-            font-size: 0.95rem;
+            font-size: 1rem;
             cursor: pointer;
-            text-decoration: none;
-            text-align: center;
-            display: block;
-            transition: transform 0.2s ease;
-        }
-
-        .send-btn:hover {
-            transform: scale(1.02);
-        }
-
-        .whatsapp-btn {
-            background-color: #25D366;
+            background: #25D366;
             color: #fff;
+            transition: transform 0.2s ease, background-color 0.2s ease;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
         }
 
-        .email-btn {
-            background-color: #00d4ff;
-            color: #0b0c10;
+        .action-btn:hover {
+            transform: scale(1.02);
+            background: #20ba5a;
         }
 
         @media (max-width: 600px) {
-            body {
-                padding: 10px;
-            }
-            .nav-btn {
-                width: 36px;
-                height: 36px;
-                font-size: 1rem;
-            }
-            .survey-section {
-                padding: 15px;
-            }
-            .choice-options {
-                flex-direction: column;
-            }
+            body { padding: 10px; }
+            .nav-btn { width: 36px; height: 36px; font-size: 1rem; }
+            .survey-section { padding: 15px; }
+            .choice-options { flex-direction: column; }
         }
     </style>
 </head>
@@ -491,31 +471,26 @@
                     <textarea id="directorCritique" name="q6" rows="4" placeholder="Schreibe hier deine Nachricht an den Regisseur..."></textarea>
                 </div>
 
-                <button type="submit" class="submit-btn">Ergebnis Zusammenfassen</button>
+                <button type="submit" class="submit-btn">Bewertung Fertigstellen</button>
             </form>
 
             <!-- Auswertungs- & Zusammenfassungsbox -->
             <div id="summary-box">
                 <h3>Deine Filmkritik ist fertig! 🎬</h3>
-                <p class="call-to-action">Bitte sende deine Bewertung jetzt direkt an den Regisseur:</p>
+                <p class="call-to-action">
+                    Sende deine Antworten jetzt per Hand direkt an den Regisseur 📩
+                </p>
                 
-                <div class="summary-details" id="summaryDetails">
-                    <!-- Wird dynamisch per JS befüllt -->
-                </div>
+                <div class="summary-details" id="summaryDetails"></div>
 
-                <div class="send-buttons">
-                    <a id="whatsappBtn" class="send-btn whatsapp-btn" target="_blank">📱 Per WhatsApp senden</a>
-                    <a id="emailBtn" class="send-btn email-btn">✉️ Per E-Mail senden</a>
-                </div>
+                <button id="copyAndSendBtn" class="action-btn">
+                    <span>📋 Text kopieren & WhatsApp öffnen</span>
+                </button>
             </div>
         </div>
     </div>
 
     <script>
-        // HIER DEINE TELEFONNUMMER / E-MAIL EINTRAGEN:
-        const REGISSEUR_PHONE = "491701234567"; // Deine Telefonnummer im internationalen Format (ohne +, z.B. 491512345678)
-        const REGISSEUR_EMAIL = "deine-email@beispiel.de"; // Deine E-Mail-Adresse
-
         // Slideshow Logic
         const slides = document.querySelectorAll('.slide');
         const prevBtn = document.getElementById('prevBtn');
@@ -558,7 +533,7 @@
             else if (e.key === 'ArrowLeft') { prevSlide(); resetTimer(); }
         });
 
-        // Swipe support
+        // Touch Swipe
         let touchStartX = 0, touchEndX = 0;
         const slideshowWrapper = document.getElementById('slideshow');
         slideshowWrapper.addEventListener('touchstart', (e) => touchStartX = e.changedTouches[0].screenX, { passive: true });
@@ -573,12 +548,12 @@
             surveySection.scrollIntoView({ behavior: 'smooth' });
         });
 
-        // Formular-Zusammenfassung & Versand
+        // Formular-Zusammenfassung & manueller Versand
         const surveyForm = document.getElementById('movieSurvey');
         const summaryBox = document.getElementById('summary-box');
         const summaryDetails = document.getElementById('summaryDetails');
-        const whatsappBtn = document.getElementById('whatsappBtn');
-        const emailBtn = document.getElementById('emailBtn');
+        const copyAndSendBtn = document.getElementById('copyAndSendBtn');
+        let formattedMessage = "";
 
         surveyForm.addEventListener('submit', (e) => {
             e.preventDefault();
@@ -591,18 +566,7 @@
             const q5 = formData.get('q5');
             const q6 = formData.get('q6') || 'Keine zusätzliche Kritik angegeben.';
 
-            // HTML-Zusammenfassung für die Ansicht auf der Webseite
-            summaryDetails.innerHTML = `
-                <strong>1. Bewertung:</strong> ${q1}<br>
-                <strong>2. Realitätsgehalt:</strong> ${q2}<br>
-                <strong>3. Anderes Ende?:</strong> ${q3}<br>
-                <strong>4. Bessere Rolle:</strong> ${q4}<br>
-                <strong>5. Sequel / Fortsetzung:</strong> ${q5}<br>
-                <strong>6. Kritik an Regisseur:</strong> "${q6}"
-            `;
-
-            // Text-Formatierung für WhatsApp & E-Mail
-            const messageText = `Hi! Hier ist meine Filmkritik zu "Mrs Ignorierer & Mr Ghoster":\n\n` +
+            formattedMessage = `Hi! Hier ist meine Filmkritik zu "Mrs Ignorierer & Mr Ghoster":\n\n` +
                 `⭐ Bewertung: ${q1}\n` +
                 `🎬 Realität: ${q2}\n` +
                 `🎭 End-Wunsch: ${q3}\n` +
@@ -610,18 +574,20 @@
                 `🍿 Sequel?: ${q5}\n` +
                 `💬 Nachricht an den Regisseur: "${q6}"`;
 
-            // WhatsApp Link generieren
-            const encodedText = encodeURIComponent(messageText);
-            whatsappBtn.href = `https://api.whatsapp.com/send?phone=${REGISSEUR_PHONE}&text=${encodedText}`;
+            summaryDetails.innerText = formattedMessage;
 
-            // E-Mail Link generieren
-            const emailSubject = encodeURIComponent('Filmkritik: Mrs Ignorierer & Mr Ghoster');
-            emailBtn.href = `mailto:${REGISSEUR_EMAIL}?subject=${emailSubject}&body=${encodedText}`;
-
-            // Formular ausblenden, Zusammenfassung einblenden
             surveyForm.style.display = 'none';
             summaryBox.style.display = 'block';
             summaryBox.scrollIntoView({ behavior: 'smooth' });
+        });
+
+        copyAndSendBtn.addEventListener('click', () => {
+            navigator.clipboard.writeText(formattedMessage).then(() => {
+                alert("Ergebnis kopiert! Füge es einfach per Chat (z.B. WhatsApp) bei mir ein.");
+                window.location.href = "https://wa.me/";
+            }).catch(() => {
+                alert("Bitte kopiere den Text aus dem Feld oben manuell und sende ihn mir.");
+            });
         });
 
         startTimer();
